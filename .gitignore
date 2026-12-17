@@ -1,0 +1,36 @@
+# --- file personali / di terze parti: NON pubblicare (vedi THIRD_PARTY_NOTICES.md)
+/Background.jpg
+/Paesaggio verde sotto cielo limpido.png
+/Resource-Boy-Cloud-Textures.zip
+/Tema/
+/Utilita/
+/Ispirazione/
+/Sound/
+
+# --- risorse generate in locale da Sorgenti/prepara_dati.ps1 (contengono materiale di terzi)
+/NyxiaXP/Dati/sfondi/
+/NyxiaXP/Dati/nuvole/
+/NyxiaXP/Dati/icone/*
+/NyxiaXP/Dati/ui/*
+/NyxiaXP/Dati/retrobar/start_logo_xp.png
+/NyxiaXP/Dati/stile_finestre/
+/NyxiaXP/Dati/suoni/*.wav
+!/NyxiaXP/Dati/ui/annuncio_*.png
+!/NyxiaXP/Dati/ui/annuncio_*.txt
+!/NyxiaXP/Dati/icone/nyxia.ico
+!/NyxiaXP/Dati/ui/nyxia_*.png
+# logo Nyxia con i colori XP: predefinito, pubblicato. Il logo Windows XP resta solo in locale.
+!/NyxiaXP/Dati/ui/logo_nyxia_*.png
+!/NyxiaXP/Dati/ui/logo_??.png
+!/NyxiaXP/Dati/ui/logo_?.png
+
+# --- componenti scaricati da Sorgenti/scarica_componenti.ps1
+/NyxiaXP/Componenti/
+
+# --- output di compilazione
+/NyxiaXP/NyxiaXP.exe
+/Sorgenti/src/obj/
+*.pdb
+*.map
+*.obj
+*.res

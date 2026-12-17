@@ -1,0 +1,26 @@
+#include <windows.h>
+1 ICON "..\\..\\NyxiaXP\\Dati\\icone\\nyxia.ico"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041004b0"
+    BEGIN
+      VALUE "FileDescription", "Nyxia XP - tema Windows XP per Windows 11"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "ProductName", "Nyxia XP"
+      VALUE "ProductVersion", "1.0"
+      VALUE "OriginalFilename", "NyxiaXP.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x410, 1200
+  END
+END

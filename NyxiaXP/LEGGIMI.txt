@@ -1,0 +1,63 @@
+NYXIA XP - Windows 11 con l'aspetto di Windows XP
+=================================================
+
+COME SI USA
+1. Avvia NyxiaXP.exe.
+2. Scegli lo sfondo (Bliss classico o animato) e le parti da trasformare.
+3. Premi "Applica tema XP". Windows chiede una conferma (per le icone di
+   cartelle e unita'): accettala.
+
+Il programma cambia solo l'aspetto. Sicurezza, aggiornamenti e programmi
+restano quelli di Windows 11.
+
+TORNARE A WINDOWS 11 (tutto come prima)
+- Pannello -> "Ripristina Windows 11", oppure
+- tasti Ctrl + Alt + Maiusc + R, oppure
+- menu Start -> Nyxia XP -> Ripristina Windows 11.
+
+COSA TROVI
+- Menu Start XP: premi il tasto Windows o "start". Puoi scrivere subito per
+  cercare programmi e file; Esc cancella la ricerca.
+- Icona della rete senza fili XP vicino all'orologio: clic per scegliere una
+  rete. (Opzione "Icona rete senza fili XP".)
+- Orologio: come in XP, il doppio clic apre Data e ora.
+- Logo del pulsante start: dal pannello, "Logo del pulsante start". Il logo
+  di Windows non e' incluso (marchio Microsoft): scegli tu un file SVG, PNG o
+  JPG e il programma lo adatta.
+- Finestre affiancate + tasti stile Hyprland (opzione, spenta di default):
+  ogni finestra nuova si apre sul monitor del mouse e lo schermo si divide
+  in automatico. Win+Maiusc+frecce: scambia con la finestra accanto o passa
+  al monitor in quella direzione. Win+Maiusc+F: stacca/riattacca.
+  Finestra libera: spostata o ristretta col mouse resta dove la lasci e le
+  altre non si muovono; doppio clic sulla barra del titolo e torna nella
+  griglia. Con Maiusc premuto mentre la lasci si scambia con quella sotto.
+  Doppio clic su una finestra della griglia: schermo intero; di nuovo: torna
+  al suo posto. Quando chiudi una finestra le altre si prendono lo spazio.
+  Una finestra nuova va nello spazio lasciato libero da una finestra
+  ristretta. Trascinando il bordo fra due finestre si ridistribuisce lo spazio.
+  Se uno schermo si spegne (blocco, sospensione) le sue finestre tornano
+  al loro posto quando si riaccende.
+
+STILE FINESTRE XP COMPLETO (facoltativo, solo fino a Windows 11 23H2)
+Per avere anche cornici, pulsanti (X rossa), menu e selezione in stile XP,
+Windows 11 richiede uno sblocco dei temi (Windhawk + mod "UXTheme hook").
+SU WINDOWS 11 24H2 E SUCCESSIVI L'OPZIONE E' BLOCCATA: con un tema di terze
+parti DWM (il componente che disegna le finestre) si arresta e lo schermo
+resta nero all'accesso. Nyxia XP non la applica e, se trova quel tema attivo,
+rimette lo stile di Windows.
+Se ti e' gia' successo: avvia Windows, apri Windhawk e disattiva il mod
+"UXTheme hook" (oppure disinstalla Windhawk), poi premi Ctrl+Alt+Maiusc+R.
+Alcune parti di Windows 11 (barra dei comandi di Esplora file, Impostazioni,
+notifiche) non si possono cambiare con nessun tema.
+
+PROBLEMI
+- Barra o menu non compaiono: icona Nyxia XP nell'area di notifica ->
+  "Riavvia barra e menu Start XP".
+- Qualsiasi altro problema: Ctrl + Alt + Maiusc + R riporta tutto a Windows 11.
+- Registro delle operazioni: %LOCALAPPDATA%\NyxiaXP\nyxia.log
+
+Licenza: MIT (vedi LICENSE). Crediti: THIRD_PARTY_NOTICES.md.
+Windows, Windows XP, il logo Windows, la foto Bliss e i suoni di Windows XP
+sono di Microsoft Corporation. Nyxia XP non e' affiliato a Microsoft.
+
+made by nyxia.it  -  software, siti web, design UI/UX: info@nyxia.it
