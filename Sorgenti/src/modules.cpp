@@ -1077,6 +1077,33 @@ void RestartExplorer(bool clearIconCache, std::function<void()> whileDown) {
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
 }
 
+// ======================================================================== cartelle XP (solo icone, come XP)
+// Windows disegna una cartella con dentro foto o documenti come una cartella di Windows 11 con l'anteprima del contenuto,
+// e non ha un'impostazione solo per le cartelle: con "solo icone" (come XP) sul desktop ogni cartella resta la cartella XP.
+// Le finestre delle cartelle XP mostrano comunque l'anteprima di foto, video e documenti (la disegnano da se').
+// L'impostazione si applica subito, senza riavviare Esplora risorse.
+static void IconsOnlyNow() {
+    DWORD v = 0; RegGetDword(HKEY_CURRENT_USER, K_ADV, L"IconsOnly", v);
+    SHELLSTATEW ss{}; ss.fIconsOnly = v != 0;
+    SHGetSetSettings(&ss, SSF_ICONSONLY, TRUE);
+    DWORD_PTR r = 0;
+    SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, (LPARAM)L"ShellState", SMTO_ABORTIFHUNG, 3000, &r);
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSHNOWAIT, nullptr, nullptr);
+}
+static void ApplyThumbs() {
+    DWORD v = 0; RegGetDword(HKEY_CURRENT_USER, K_ADV, L"IconsOnly", v);
+    bool was = Backup::Applied(M_THUMBS);
+    if (!was || v != 1) { Backup::SetDword(M_THUMBS, HKEY_CURRENT_USER, K_ADV, L"IconsOnly", 1); IconsOnlyNow(); }
+    if (!was) { Backup::SetApplied(M_THUMBS, true); Log(L"cartelle XP: Windows mostra solo icone, le finestre XP disegnano le anteprime delle foto"); }
+}
+// versioni precedenti: l'opzione "cartelle XP" era attiva ma Windows mostrava le cartelle con l'anteprima del contenuto
+void UpgradeThumbs() {
+    Backup::SetFilePath(Paths::State + L"\\backup.dat"); Backup::Load();
+    if (!Backup::Applied(M_BASE)) return;
+    Config c; c.Load(Paths::ConfigIni());
+    if (c.noThumbs && !Backup::Applied(M_THUMBS)) ApplyThumbs();
+}
+
 // ======================================================================== orchestrazione
 struct Mod { const wchar_t* name; bool Config::* flag; };
 
@@ -1145,9 +1172,10 @@ bool Apply(const Config& cfg, Progress& p, std::wstring& err, bool& adminDecline
     ApplyScale(c);
     if (c.xpExplorer) ApplyXpExplorer();
     else if (Backup::Applied(M_EXPLORER)) { Backup::RestoreModule(M_EXPLORER); Backup::ForgetModule(M_EXPLORER); SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr); }
-    // "cartelle XP anche con contenuto": la fa Esplora risorse XP nelle sue finestre (le foto tengono l'anteprima).
-    // Le versioni precedenti spegnevano tutte le anteprime di Windows (IconsOnly): si rimette com'era.
-    if (Backup::Applied(M_THUMBS)) { Backup::RestoreModule(M_THUMBS); Backup::ForgetModule(M_THUMBS); needExplorer = true; }
+    // "cartelle XP anche con contenuto": Windows mostra solo icone (come XP), le finestre delle cartelle XP disegnano
+    // da se' le anteprime di foto, video e documenti
+    if (c.noThumbs) ApplyThumbs();
+    else if (Backup::Applied(M_THUMBS)) { Backup::RestoreModule(M_THUMBS); Backup::ForgetModule(M_THUMBS); IconsOnlyNow(); }
 
     if (needExplorer) {
         p.status(T(S_ST_EXPLORER));
@@ -1178,7 +1206,7 @@ bool Restore(Progress& p, std::wstring& err) {
 
     p.status(T(S_ST_RESTORING));
     if (Backup::Applied(M_MSSTYLES)) RestoreMsstyles();
-    if (Backup::Applied(M_THUMBS)) Backup::RestoreModule(M_THUMBS);
+    if (Backup::Applied(M_THUMBS)) { Backup::RestoreModule(M_THUMBS); IconsOnlyNow(); }
     if (Backup::Applied(M_EXPLORER)) { Backup::RestoreModule(M_EXPLORER); SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr); }
     if (Backup::Applied(M_SCALE)) RestoreScale();
     if (Backup::Applied(M_SOUNDS)) { Backup::RestoreModule(M_SOUNDS); }

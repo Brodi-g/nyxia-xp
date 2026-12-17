@@ -8,6 +8,10 @@
 #include <shlguid.h>
 #include <uxtheme.h>
 #include <commoncontrols.h>
+#include <mutex>
+#include <condition_variable>
+#include <deque>
+#include <thread>
 
 using namespace Gdiplus;
 
@@ -91,9 +95,12 @@ public:
 // toglie lo stile "Explorer" di Windows 11 all'elenco e all'albero: selezione classica blu, come in XP
 // (Windows riapplica il suo stile quando crea o cambia la vista: si ricontrolla e si toglie di nuovo)
 static bool g_inDragImage = false;                  // Windows sta preparando l'immagine del trascinamento
+static const UINT WM_NYX_THUMB = RegisterWindowMessageW(L"NyxiaXP.Esplora.Anteprima");   // anteprime pronte (dal lavoratore)
+static void TakeThumbs(HWND lv);
 static LRESULT CALLBACK ClassicProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR) {
     static const UINT dragImage = RegisterWindowMessageW(DI_GETDRAGIMAGE);
     if (m == dragImage) { g_inDragImage = true; LRESULT r = DefSubclassProc(h, m, w, l); g_inDragImage = false; return r; }
+    if (m == WM_NYX_THUMB) { TakeThumbs(h); return 0; }
     LRESULT r = DefSubclassProc(h, m, w, l);
     if (m == WM_THEMECHANGED && GetWindowTheme(h)) SetWindowTheme(h, L"", L"");   // Windows ha rimesso il suo stile: si toglie subito
     if (m == WM_NCDESTROY) RemoveWindowSubclass(h, ClassicProc, 7);
@@ -126,10 +133,120 @@ static std::wstring DescribeDrop(POINT pt) {
 // cartelle come in XP: Windows 11 disegna nell'icona di una cartella un'anteprima di cio' che contiene (foto, documenti).
 // Per le cartelle l'elenco non disegna l'immagine di Windows e al suo posto, nello stesso punto, si disegna l'icona della
 // cartella (quella XP, o quella personalizzata della cartella) con selezione e simboli sovrapposti come farebbe l'elenco.
-// Immagini, video e documenti tengono la loro anteprima. Non si tocca nulla di Windows: vale solo dentro questa finestra.
+// Con l'opzione "cartelle XP" Windows mostra solo icone (come XP: sul desktop una cartella con foto resta una cartella XP);
+// qui dentro le immagini, i video e i documenti hanno comunque l'anteprima, preparata da un lavoratore in sottofondo.
 static bool g_plainFolders = true;
+static bool g_ownThumbs = false;                               // Windows mostra solo icone: le anteprime le disegna questa finestra
+static bool g_dragging = false;                                // trascinamento in corso (non riaprire la finestra in quel momento)
 static IFolderView2* (*g_viewOf)() = nullptr;                 // vista aperta (impostata dalla finestra)
 static std::map<std::tuple<int, int, int>, HIMAGELIST> g_folderIl;
+struct ThumbReq { std::wstring key; PIDLIST_ABSOLUTE pidl; int cx, cy; unsigned gen; };
+struct ThumbRes { std::wstring key; HBITMAP bmp; int cx, cy; unsigned gen; };
+struct ThumbState {                                            // condiviso con il lavoratore: mai distrutto (all'uscita puo' essere ancora dentro Windows)
+    std::mutex mx; std::condition_variable cv; std::deque<ThumbReq> q; std::vector<ThumbRes> done;
+    bool started = false; HWND notify = nullptr;
+};
+static ThumbState* g_th = new ThumbState();
+static unsigned g_thGen = 1;                                   // cambia a ogni cartella aperta: i risultati vecchi si scartano
+static std::map<std::wstring, int> g_thIdx;                    // anteprima -> posto nella lista (-1 nessuna, -2 in preparazione)
+static std::map<std::pair<int, int>, HIMAGELIST> g_thIl;
+static void ThumbWorker() {
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    for (;;) {
+        ThumbReq r;
+        { std::unique_lock<std::mutex> lk(g_th->mx); g_th->cv.wait(lk, [] { return !g_th->q.empty(); }); r = g_th->q.back(); g_th->q.pop_back(); }   // prima le ultime chieste (quelle in vista)
+        HBITMAP bmp = nullptr;
+        IShellItemImageFactory* f = nullptr;
+        if (SUCCEEDED(SHCreateItemFromIDList(r.pidl, IID_PPV_ARGS(&f))) && f) { if (FAILED(f->GetImage(SIZE{ r.cx, r.cy }, SIIGBF_THUMBNAILONLY, &bmp))) bmp = nullptr; f->Release(); }
+        CoTaskMemFree(r.pidl);
+        HWND n;
+        { std::lock_guard<std::mutex> lk(g_th->mx); g_th->done.push_back({ r.key, bmp, r.cx, r.cy, r.gen }); n = g_th->notify; }
+        if (n) PostMessageW(n, WM_NYX_THUMB, 0, 0);
+    }
+}
+static void ResetThumbs() {
+    g_thGen++;
+    { std::lock_guard<std::mutex> lk(g_th->mx); for (auto& r : g_th->q) CoTaskMemFree(r.pidl); g_th->q.clear(); for (auto& d : g_th->done) if (d.bmp) DeleteObject(d.bmp); g_th->done.clear(); }
+    g_thIdx.clear();
+    for (auto& kv : g_thIl) ImageList_Destroy(kv.second);
+    g_thIl.clear();
+}
+// immagine qualsiasi al centro di una casella cx x cy a 32 bit (senza trasparenza: opaca, come le foto)
+static HBITMAP FitBitmap(HBITMAP src, int cx, int cy) {
+    BITMAP b{}; if (!GetObjectW(src, sizeof b, &b) || b.bmWidth <= 0 || !b.bmHeight) return nullptr;
+    int w = b.bmWidth, h = std::abs(b.bmHeight);
+    std::vector<DWORD> px((size_t)w * h);
+    BITMAPINFO bi{}; bi.bmiHeader = { sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB };
+    HDC dc = GetDC(nullptr); int ok = GetDIBits(dc, src, 0, h, px.data(), &bi, DIB_RGB_COLORS); ReleaseDC(nullptr, dc);
+    if (!ok) return nullptr;
+    bool alpha = false; for (DWORD p : px) if (p >> 24) { alpha = true; break; }
+    if (!alpha) for (DWORD& p : px) p |= 0xFF000000;
+    BITMAPINFO bo{}; bo.bmiHeader = { sizeof(BITMAPINFOHEADER), cx, -cy, 1, 32, BI_RGB };
+    void* bits = nullptr; HBITMAP out = CreateDIBSection(nullptr, &bo, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!out || !bits) return out;
+    memset(bits, 0, (size_t)cx * cy * 4);
+    int ox = (cx - w) / 2, oy = (cy - h) / 2;
+    for (int y = 0; y < h; y++) {
+        int dy = oy + y; if (dy < 0 || dy >= cy) continue;
+        for (int x = 0; x < w; x++) { int dx = ox + x; if (dx >= 0 && dx < cx) ((DWORD*)bits)[(size_t)dy * cx + dx] = px[(size_t)y * w + x]; }
+    }
+    return out;
+}
+// anteprime arrivate dal lavoratore: nella lista della loro misura, poi l'elenco si ridisegna
+static void TakeThumbs(HWND lv) {
+    std::vector<ThumbRes> got;
+    { std::lock_guard<std::mutex> lk(g_th->mx); got.swap(g_th->done); }
+    bool any = false;
+    for (auto& r : got) {
+        if (r.gen == g_thGen) {
+            int idx = -1;
+            if (r.bmp) {
+                if (HBITMAP fit = FitBitmap(r.bmp, r.cx, r.cy)) {
+                    HIMAGELIST& il = g_thIl[{ r.cx, r.cy }];
+                    if (!il) il = ImageList_Create(r.cx, r.cy, ILC_COLOR32, 16, 16);
+                    if (il) idx = ImageList_Add(il, fit, nullptr);
+                    DeleteObject(fit);
+                }
+            }
+            g_thIdx[r.key] = idx < 0 ? -1 : idx;
+            any = any || idx >= 0;
+        }
+        if (r.bmp) DeleteObject(r.bmp);
+    }
+    if (any && lv) InvalidateRect(lv, nullptr, FALSE);
+}
+// anteprima dell'elemento (file, non cartella): true se pronta; se mai chiesta, la chiede al lavoratore
+static bool ThumbFor(int item, int cx, int cy, HWND lv, HIMAGELIST& il, int& idx) {
+    if (!g_ownThumbs || !g_viewOf || item < 0) return false;
+    IFolderView2* fv = g_viewOf(); if (!fv) return false;
+    IShellItem* it = nullptr; bool ready = false; SFGAOF a = 0;
+    if (SUCCEEDED(fv->GetItem(item, IID_PPV_ARGS(&it))) && it && SUCCEEDED(it->GetAttributes(SFGAO_FOLDER | SFGAO_STREAM | SFGAO_LINK, &a)) &&
+        !(a & SFGAO_LINK) && (!(a & SFGAO_FOLDER) || (a & SFGAO_STREAM))) {
+        LPWSTR name = nullptr;
+        if (SUCCEEDED(it->GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING, &name)) && name) {
+            std::wstring key = std::wstring(name) + L"|" + std::to_wstring(cx) + L"x" + std::to_wstring(cy);
+            CoTaskMemFree(name);
+            auto f = g_thIdx.find(key);
+            if (f == g_thIdx.end()) {
+                PIDLIST_ABSOLUTE p = nullptr;
+                if (SUCCEEDED(SHGetIDListFromObject(it, &p)) && p) {
+                    g_thIdx[key] = -2;
+                    std::lock_guard<std::mutex> lk(g_th->mx);
+                    g_th->q.push_back({ key, p, cx, cy, g_thGen });
+                    g_th->notify = lv;
+                    if (!g_th->started) { g_th->started = true; std::thread(ThumbWorker).detach(); }
+                    g_th->cv.notify_one();
+                }
+            } else if (f->second >= 0) {
+                auto l = g_thIl.find({ cx, cy });
+                if (l != g_thIl.end()) { il = l->second; idx = f->second; ready = true; }
+            }
+        }
+    }
+    if (it) it->Release();
+    fv->Release();
+    return ready;
+}
 // lista delle immagini dell'elenco e misura delle icone; false se piccole (li' Windows non mette anteprime)
 static bool BigImages(HWND lv, HIMAGELIST& il, int& cx, int& cy) {
     DWORD view = (DWORD)SendMessageW(lv, LVM_GETVIEW, 0, 0);
@@ -177,21 +294,24 @@ static HIMAGELIST FolderImage(IShellItem* it, int cx, int cy) {
     return il;
 }
 static void FreeFolderImages() { for (auto& kv : g_folderIl) ImageList_Destroy(kv.second); g_folderIl.clear(); }
-// dopo che l'elenco ha disegnato l'elemento (senza immagine): l'icona della cartella dove sarebbe stata l'immagine
+// immagine disegnata da qui per l'elemento: icona XP della cartella oppure anteprima pronta del file
+static bool OwnImage(HWND lv, int item, int cx, int cy, HIMAGELIST& il, int& idx) {
+    il = nullptr; idx = 0;
+    if (IShellItem* it = FolderAt(item)) { if (g_plainFolders) il = FolderImage(it, cx, cy); it->Release(); return il != nullptr; }
+    return ThumbFor(item, cx, cy, lv, il, idx);
+}
+// dopo che l'elenco ha disegnato l'elemento (senza immagine): l'immagine nostra dove sarebbe stata quella di Windows
 static void DrawPlainFolder(HWND lv, NMLVCUSTOMDRAW* cd) {
-    int item = (int)cd->nmcd.dwItemSpec, cx = 0, cy = 0; HIMAGELIST lvIl = nullptr;
+    int item = (int)cd->nmcd.dwItemSpec, cx = 0, cy = 0, idx = 0; HIMAGELIST lvIl = nullptr, il = nullptr;
     if (!BigImages(lv, lvIl, cx, cy)) return;
-    IShellItem* it = FolderAt(item); if (!it) return;
-    HIMAGELIST il = FolderImage(it, cx, cy);
-    it->Release();
-    if (!il) return;
+    if (!OwnImage(lv, item, cx, cy, il, idx)) return;
     RECT ir{}; ir.left = LVIR_ICON;
     if (!SendMessageW(lv, LVM_GETITEMRECT, item, (LPARAM)&ir)) return;
     int x = ir.left + (ir.right - ir.left - cx) / 2, y = ir.top + (ir.bottom - ir.top - cy) / 2;
     UINT st = (UINT)SendMessageW(lv, LVM_GETITEMSTATE, item, LVIS_SELECTED | LVIS_CUT | LVIS_DROPHILITED | LVIS_OVERLAYMASK);
     bool sel = (st & LVIS_DROPHILITED) || ((st & LVIS_SELECTED) && GetFocus() == lv);
     COLORREF fg = (st & LVIS_CUT) && !sel ? GetSysColor(COLOR_WINDOW) : CLR_DEFAULT;
-    ImageList_DrawEx(il, 0, cd->nmcd.hdc, x, y, 0, 0, CLR_NONE, fg, ILD_TRANSPARENT | ((sel || (st & LVIS_CUT)) ? ILD_BLEND50 : 0));
+    ImageList_DrawEx(il, idx, cd->nmcd.hdc, x, y, 0, 0, CLR_NONE, fg, ILD_TRANSPARENT | ((sel || (st & LVIS_CUT)) ? ILD_BLEND50 : 0));
     // simboli sovrapposti dell'elenco (sincronizzazione, condivisione...)
     int ov = (int)((st & LVIS_OVERLAYMASK) >> 8);
     if (ov) {
@@ -208,19 +328,19 @@ static void DrawPlainFolder(HWND lv, NMLVCUSTOMDRAW* cd) {
 static LRESULT CALLBACK ViewProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR) {
     if (m == WM_NOTIFY && l) {
         NMHDR* nh = (NMHDR*)l;
-        if (nh->code == LVN_GETDISPINFOW && g_plainFolders && !g_inDragImage) {
+        if (nh->code == LVN_GETDISPINFOW && (g_plainFolders || g_ownThumbs) && !g_inDragImage) {
             LRESULT r = DefSubclassProc(h, m, w, l);
             auto* di = (NMLVDISPINFOW*)l;
             if ((di->item.mask & LVIF_IMAGE) && di->item.iImage >= 0) {
-                HIMAGELIST il = nullptr; int cx = 0, cy = 0;
-                if (BigImages(nh->hwndFrom, il, cx, cy)) { if (IShellItem* it = FolderAt(di->item.iItem)) { di->item.iImage = I_IMAGENONE; it->Release(); } }
+                HIMAGELIST il = nullptr, own = nullptr; int cx = 0, cy = 0, idx = 0;
+                if (BigImages(nh->hwndFrom, il, cx, cy) && OwnImage(nh->hwndFrom, di->item.iItem, cx, cy, own, idx)) di->item.iImage = I_IMAGENONE;
             }
             return r;
         }
-        if (nh->code == NM_CUSTOMDRAW && g_plainFolders) {
+        if (nh->code == NM_CUSTOMDRAW && (g_plainFolders || g_ownThumbs)) {
             auto* cd = (NMLVCUSTOMDRAW*)l;
             LRESULT r = DefSubclassProc(h, m, w, l);
-            if (cd->nmcd.dwDrawStage == CDDS_PREPAINT) return r | CDRF_NOTIFYITEMDRAW;
+            if (cd->nmcd.dwDrawStage == CDDS_PREPAINT) { if (g_ownThumbs) TakeThumbs(nh->hwndFrom); return r | CDRF_NOTIFYITEMDRAW; }
             if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) return r | CDRF_NOTIFYPOSTPAINT;
             if (cd->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT) DrawPlainFolder(nh->hwndFrom, cd);
             return r;
@@ -228,7 +348,9 @@ static LRESULT CALLBACK ViewProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR, D
         if (nh->code == LVN_BEGINDRAG || nh->code == LVN_BEGINRDRAG) {
             int n = (int)SendMessageW(nh->hwndFrom, LVM_GETSELECTEDCOUNT, 0, 0);
             ULONGLONG t0 = GetTickCount64();
+            g_dragging = true;
             LRESULT r = DefSubclassProc(h, m, w, l);          // qui dentro Windows esegue il trascinamento
+            g_dragging = false;
             POINT pt; GetCursorPos(&pt);
             Log(L"Esplora XP: trascinamento di %d elementi (tasto %s), %llu ms, lasciato in %s", n, nh->code == LVN_BEGINDRAG ? L"sinistro" : L"destro",
                 GetTickCount64() - t0, DescribeDrop(pt).c_str());
@@ -274,6 +396,42 @@ public:
     int hot = -1, down = -1;            // pulsanti della barra degli strumenti / menu (disegnati qui)
     struct TB { int id; RECT r; };
     std::vector<TB> tbs;
+
+    // programma aggiornato mentre la finestra era aperta: si riapre da sola con la versione nuova, nella stessa cartella,
+    // appena e' ferma (cosi' non resta mai una finestra con i difetti gia' corretti)
+    FILETIME exeTime{}; int updTicks = 0; bool relaunching = false;
+    static bool ExeTime(FILETIME& t) {
+        wchar_t p[MAX_PATH] = L""; if (!GetModuleFileNameW(nullptr, p, MAX_PATH)) return false;
+        WIN32_FILE_ATTRIBUTE_DATA d{}; if (!GetFileAttributesExW(p, GetFileExInfoStandard, &d)) return false;
+        t = d.ftLastWriteTime; return true;
+    }
+    bool Idle() {
+        if (g_dragging || GetAsyncKeyState(VK_LBUTTON) < 0 || GetAsyncKeyState(VK_RBUTTON) < 0) return false;
+        GUITHREADINFO gi{ sizeof gi };
+        if (GetGUIThreadInfo(GetCurrentThreadId(), &gi) && (gi.flags & (GUI_INMENUMODE | GUI_INMOVESIZE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE))) return false;
+        wchar_t fc[32] = L""; if (HWND f = GetFocus()) GetClassNameW(f, fc, 32);
+        if (!_wcsicmp(fc, L"Edit")) return false;                              // nome o indirizzo in scrittura
+        // altre finestre di questo processo (copia in corso, domande, Proprieta'): si aspetta che finiscano
+        struct E { HWND me; bool other; } e{ hwnd, false };
+        EnumWindows([](HWND h, LPARAM l) -> BOOL {
+            auto* e = (E*)l; DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
+            if (pid == GetCurrentProcessId() && h != e->me && IsWindowVisible(h)) { e->other = true; return FALSE; }
+            return TRUE; }, (LPARAM)&e);
+        return !e.other;
+    }
+    void CheckUpdated() {
+        FILETIME now{};
+        if (relaunching || !ExeTime(now) || !CompareFileTime(&now, &exeTime) || !Idle()) return;
+        PWSTR p = nullptr; std::wstring target;
+        if (cur && SUCCEEDED(SHGetNameFromIDList(cur, SIGDN_DESKTOPABSOLUTEPARSING, &p)) && p) { target = p; CoTaskMemFree(p); }
+        wchar_t exe[MAX_PATH] = L""; GetModuleFileNameW(nullptr, exe, MAX_PATH);
+        HANDLE h = RunAsync(exe, L"/explore \"" + target + L"\"", false);
+        if (!h) { exeTime = now; return; }                                       // non partita: resta questa (e non si riprova)
+        CloseHandle(h);
+        relaunching = true;
+        Log(L"Esplora XP: programma aggiornato, finestra riaperta con la versione nuova (%s)", target.c_str());
+        PostMessageW(hwnd, WM_CLOSE, 0, 0);
+    }
 
     LPARAM ListFont() const { return (LPARAM)Luna::Font((int)std::lround(11 * s)); }
     RECT BrowserRect() const { int top = MENU_H + TOOL_H + ADDR_H; return RECT{ PANE_W, top, cw, ch - STATUS_H }; }
@@ -325,7 +483,12 @@ public:
     // ------------------------------------------------------------------ creazione
     inline static Win* self = nullptr;                // una finestra per processo
     bool Start(const std::wstring& target) {
-        { Config c; c.Load(Paths::ConfigIni()); g_plainFolders = c.noThumbs; }
+        {
+            Config c; c.Load(Paths::ConfigIni()); g_plainFolders = c.noThumbs;
+            SHELLSTATEW ss{}; SHGetSetSettings(&ss, SSF_ICONSONLY, FALSE);
+            g_ownThumbs = c.noThumbs && ss.fIconsOnly;      // solo icone per via dell'opzione "cartelle XP": qui le foto hanno l'anteprima
+        }
+        ExeTime(exeTime);
         self = this; g_viewOf = []() -> IFolderView2* { return self ? self->View() : nullptr; };
         Build();
         POINT pt; GetCursorPos(&pt);
@@ -390,6 +553,7 @@ public:
     void NavigatePidl(PCIDLIST_ABSOLUTE p) { if (eb && p) eb->BrowseToIDList(p, SBSP_ABSOLUTE); }
     void Known(REFKNOWNFOLDERID id) { PIDLIST_ABSOLUTE p = nullptr; if (SUCCEEDED(SHGetKnownFolderIDList(id, 0, nullptr, &p))) { NavigatePidl(p); CoTaskMemFree(p); } }
     void OnNavigated(PCIDLIST_ABSOLUTE pidl) {
+        ResetThumbs();
         if (cur) CoTaskMemFree(cur);
         cur = ILCloneFull(pidl);
         PWSTR name = nullptr, edit = nullptr;
@@ -586,7 +750,7 @@ public:
         case CMD_ICONS: SetMode(FVM_ICON); break;
         case CMD_LIST: SetMode(FVM_LIST); break;
         case CMD_DETAILS: SetMode(FVM_DETAILS); break;
-        case CMD_REFRESH: if (cur) NavigatePidl(cur); break;
+        case CMD_REFRESH: ResetThumbs(); if (cur) NavigatePidl(cur); break;
         case CMD_FOLDEROPTS: ShellExecuteW(hwnd, L"open", L"rundll32.exe", L"shell32.dll,Options_RunDLL 0", nullptr, SW_SHOWNORMAL); break;
         case CMD_ABOUT: XpMessageBox(hwnd, T(S_EX_TITLE), std::wstring(T(S_APP_TITLE)) + L"\n\n" + T(S_MADEBY), 1, 0); break;
         }
@@ -742,7 +906,7 @@ public:
         case WM_LBUTTONUP: { POINT p{ GET_X_LPARAM(l), GET_Y_LPARAM(l) }; int h = HitTb(p); if (down >= 0 && h == down && !((h >= ID_M_FILE && h <= ID_M_HELP) || h == ID_VIEWS)) { down = -1; Invalidate(); ToolClick(h); handled = true; return 0; } if (down >= 0) { down = -1; Invalidate(); } break; }
         case WM_XBUTTONUP: if (eb) eb->BrowseToIDList(nullptr, GET_XBUTTON_WPARAM(w) == XBUTTON1 ? SBSP_NAVIGATEBACK : SBSP_NAVIGATEFORWARD); handled = true; return TRUE;
         case WM_TIMER:
-            if (w == 1) { UpdateStatus(); EnumChildWindows(hwnd, Classic, ListFont()); handled = true; return 0; }
+            if (w == 1) { UpdateStatus(); EnumChildWindows(hwnd, Classic, ListFont()); if (++updTicks >= 14) { updTicks = 0; CheckUpdated(); } handled = true; return 0; }
             if (w == 2) { EnumChildWindows(hwnd, Classic, ListFont()); if (--classicTicks <= 0) KillTimer(hwnd, 2); handled = true; return 0; }
             if (w == 3 || w == 4) { NotifyChanged(); handled = true; return 0; }
             break;
@@ -780,7 +944,7 @@ public:
         if (cur) { CoTaskMemFree(cur); cur = nullptr; }
         if (icoSmall) { DestroyIcon(icoSmall); icoSmall = nullptr; }
         if (icoBig) { DestroyIcon(icoBig); icoBig = nullptr; }
-        g_viewOf = nullptr; self = nullptr; FreeFolderImages();
+        g_viewOf = nullptr; self = nullptr; FreeFolderImages(); ResetThumbs();
         PostQuitMessage(0);
     }
     bool PreTranslate(MSG* msg) {

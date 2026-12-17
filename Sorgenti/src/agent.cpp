@@ -244,6 +244,7 @@ int RunAgent() {
     TrayAdd();
     RegisterHotKey(g_wnd, 77, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'R');
     if (FindProcesses(L"RetroBar.exe", Paths::Install).empty()) Theme::UpgradeBarSettings();   // prima che parta la barra
+    Theme::UpgradeThumbs();
     ApplyConfig();
     // suono di avvio di Windows XP all'accesso (modulo Suoni attivo e file presente): non quando l'agente riparte
     // a sessione gia' aperta (aggiornamento, pannello), dove suonerebbe a sorpresa

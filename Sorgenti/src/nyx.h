@@ -184,6 +184,7 @@ namespace Theme {
     bool StopAgent(DWORD waitMs);
     void CleanOldExes();                   // toglie le copie vecchie del programma messe da parte mentre erano in uso
     void UpgradeBarSettings();             // aggiunge alla barra XP le impostazioni introdotte dopo l'installazione
+    void UpgradeThumbs();                  // opzione "cartelle XP" attiva ma applicata da una versione precedente: completa
     std::wstring DescribeState();
     bool SoundsAvailable();
     std::vector<std::wstring> DetectConflicts(Config& c, bool adjust);

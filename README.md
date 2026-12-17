@@ -9,55 +9,15 @@
 ![Windows 11 x64](https://img.shields.io/badge/Windows%2011-x64-245edc)
 ![C++17 Win32](https://img.shields.io/badge/C%2B%2B17-Win32%20native-3c8b2c)
 ![License MIT](https://img.shields.io/badge/license-MIT-ffb000)
-![5 languages](https://img.shields.io/badge/IT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20DE-5%20languages-1a4fb8)
+![5 languages](https://img.shields.io/badge/EN%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20DE-5%20languages-1a4fb8)
 
-🇮🇹 [Italiano](#italiano) · 🇬🇧 [English](#english) · 🇪🇸 [Español](#espanol) · 🇫🇷 [Français](#francais) · 🇩🇪 [Deutsch](#deutsch)
+🇬🇧 [English](#english) · 🇮🇹 [Italiano](#italiano) · 🇪🇸 [Español](#espanol) · 🇫🇷 [Français](#francais) · 🇩🇪 [Deutsch](#deutsch)
 
 <img src="docs/preview.jpg" alt="Nyxia XP: Bliss wallpaper and XP taskbar on Windows 11" width="100%">
 
 <sub>Preview built from the theme's own resources (taskbar, start button, Nyxia logo, icons) at 150% scale.</sub>
 
 </div>
-
----
-
-<a id="italiano"></a>
-## 🇮🇹 Italiano
-
-**Windows 11 con l'aspetto di Windows XP.** Cambia solo la grafica: sicurezza, aggiornamenti e programmi restano quelli di Windows 11. Si torna indietro con un clic.
-
-Nyxia XP è un programma nativo in C++, senza runtime da installare, che applica e ripristina l'aspetto di Windows XP.
-
-### Cosa trasforma
-- 🌄 **Sfondo Bliss**, classico oppure **animato**: le nuvole scorrono piano dietro la collina, su tutti i monitor. Si ferma da solo quando lo schermo è coperto.
-- 🟩 **Barra delle applicazioni XP su ogni monitor**, ognuna con il suo pulsante start. Il **menu Start XP**, scritto da zero, si apre sullo schermo dove clicchi: Tutti i programmi, Documenti recenti, Disconnetti e Spegni computer in stile XP.
-- 🔍 **Ricerca nel menu Start**: scrivi e i risultati (programmi e file) compaiono nella colonna sinistra. Funziona anche con Win+S e Win+F.
-- 📁 **Esplora risorse XP**: le cartelle si aprono in una finestra XP con menu, barra degli strumenti, riquadro attività blu o albero "Cartelle". Copia, taglia, incolla e trascinamento funzionano come sempre. Le cartelle restano le cartelle gialle di XP, mentre foto e video mostrano l'anteprima.
-- 📋 **Finestra di copia XP** con la cartella animata, la barra verde e i dettagli. Quando Windows deve chiederti qualcosa (per esempio un file già esistente) compare la sua finestra.
-- 🎨 **Barre del titolo blu Luna**, colori di sistema XP, **icone XP** (Risorse del computer, cartelle, unità, archivi zip…) e **puntatori del mouse XP** disegnati in codice.
-- 📶 **Icona della rete senza fili XP** vicino all'orologio, con la finestra "Scegliere una rete senza fili".
-- 🔊 **Suoni XP** (avvio, disconnessione, notifiche…), se hai i file in locale.
-- 🪟 **Finestre affiancate con tasti stile Hyprland** (facoltativo, spento di default): ogni finestra si apre sul monitor del mouse e lo schermo si divide da solo. Win+Maiusc+frecce scambia le finestre o le passa al monitor in quella direzione. Una finestra spostata col mouse resta libera dove la lasci; doppio clic sulla barra del titolo e torna nella griglia.
-- 🌍 **5 lingue**: italiano, inglese, spagnolo, francese e tedesco, scelte in base alla lingua di Windows.
-
-### Logo del pulsante start
-Il logo predefinito è quello di **Nyxia con i colori XP**. Il logo di Windows XP è un marchio Microsoft e **non è incluso**: se lo vuoi, scegli nel pannello un tuo file SVG, PNG o JPG e Nyxia XP lo adatta sul tuo PC.
-
-### Tornare a Windows 11
-Pannello → **Ripristina Windows 11**, oppure **Ctrl+Alt+Maiusc+R**, oppure `NyxiaXP.exe /restore`.
-Ogni impostazione toccata viene salvata prima della modifica e rimessa esattamente com'era.
-
-### Compilare dai sorgenti
-1. Requisiti: Visual Studio Build Tools (C++), Python 3 con Pillow e numpy.
-2. `Sorgenti\scarica_componenti.ps1` scarica RetroBar e il runtime .NET dalle fonti ufficiali e ne verifica le impronte.
-3. `Sorgenti\prepara_dati.ps1` prepara in locale le immagini dai **tuoi** file (foto Bliss, nuvole Resource Boy, pacchetto icone XP, suoni XP facoltativi). Il repository non contiene risorse di terzi.
-4. `Sorgenti\build.bat` crea `NyxiaXP\NyxiaXP.exe`.
-
-### Stile finestre XP completo (facoltativo, solo fino a Windows 11 23H2)
-Cornici, pulsanti (X rossa) e menu in stile XP richiedono uno sblocco dei temi (**Windhawk** con il mod **UXTheme hook**) e il tema **Luna10**. **Su Windows 11 24H2 e successivi (build 26100+) l'opzione è bloccata**: con un tema di terze parti caricato così DWM si arresta e lo schermo resta nero all'accesso. Nyxia XP non la applica e, se trova quel tema attivo, rimette lo stile di Windows. Dettagli in [SECURITY.md](SECURITY.md).
-
-### Sicurezza e privacy
-Nessuna connessione di rete, nessun servizio, nessun file di sistema modificato nella modalità predefinita. Eseguibile con CFG, CET, ASLR e DEP; DLL caricate solo da System32. Vedi [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -72,7 +32,7 @@ Nyxia XP is a native C++ program, with no runtime to install, that applies and r
 - 🌄 **Bliss wallpaper**, classic or **animated**: clouds drift slowly behind the hill on every monitor. It pauses by itself when the screen is covered.
 - 🟩 **XP taskbar on every monitor**, each with its own start button. The **XP Start menu**, written from scratch, opens on the screen you click: All Programs, My Recent Documents, Log Off and Turn Off Computer in XP style.
 - 🔍 **Search inside the Start menu**: type and results (apps and files) appear in the left column. Win+S and Win+F work too.
-- 📁 **XP file explorer**: folders open in an XP window with menus, toolbar, blue task pane or "Folders" tree. Copy, cut, paste and drag and drop work as usual. Folders stay classic yellow XP folders, while photos and videos show their previews.
+- 📁 **XP file explorer**: folders open in an XP window with menus, toolbar, blue task pane or "Folders" tree. Copy, cut, paste and drag and drop work as usual. Like in XP, folders always keep their yellow XP icon, even when they contain photos: inside XP windows photos, videos and documents show their thumbnails, while the desktop shows icons only, as in XP.
 - 📋 **XP copy dialog** with the animated folder, green progress bar and details. When Windows needs to ask you something (a file that already exists, for example) its own dialog appears.
 - 🎨 **Blue Luna title bars**, XP system colors, **XP icons** (My Computer, folders, drives, zip archives…) and **XP mouse pointers** drawn in code.
 - 📶 **XP wireless network icon** next to the clock, with the "Choose a wireless network" window.
@@ -101,6 +61,46 @@ No network connections, no services, no system files changed in the default mode
 
 ---
 
+<a id="italiano"></a>
+## 🇮🇹 Italiano
+
+**Windows 11 con l'aspetto di Windows XP.** Cambia solo la grafica: sicurezza, aggiornamenti e programmi restano quelli di Windows 11. Si torna indietro con un clic.
+
+Nyxia XP è un programma nativo in C++, senza runtime da installare, che applica e ripristina l'aspetto di Windows XP.
+
+### Cosa trasforma
+- 🌄 **Sfondo Bliss**, classico oppure **animato**: le nuvole scorrono piano dietro la collina, su tutti i monitor. Si ferma da solo quando lo schermo è coperto.
+- 🟩 **Barra delle applicazioni XP su ogni monitor**, ognuna con il suo pulsante start. Il **menu Start XP**, scritto da zero, si apre sullo schermo dove clicchi: Tutti i programmi, Documenti recenti, Disconnetti e Spegni computer in stile XP.
+- 🔍 **Ricerca nel menu Start**: scrivi e i risultati (programmi e file) compaiono nella colonna sinistra. Funziona anche con Win+S e Win+F.
+- 📁 **Esplora risorse XP**: le cartelle si aprono in una finestra XP con menu, barra degli strumenti, riquadro attività blu o albero "Cartelle". Copia, taglia, incolla e trascinamento funzionano come sempre. Come in XP, le cartelle tengono sempre l'icona gialla di XP, anche quando contengono foto: nelle finestre XP foto, video e documenti mostrano l'anteprima, mentre sul desktop si vedono solo icone, come in XP.
+- 📋 **Finestra di copia XP** con la cartella animata, la barra verde e i dettagli. Quando Windows deve chiederti qualcosa (per esempio un file già esistente) compare la sua finestra.
+- 🎨 **Barre del titolo blu Luna**, colori di sistema XP, **icone XP** (Risorse del computer, cartelle, unità, archivi zip…) e **puntatori del mouse XP** disegnati in codice.
+- 📶 **Icona della rete senza fili XP** vicino all'orologio, con la finestra "Scegliere una rete senza fili".
+- 🔊 **Suoni XP** (avvio, disconnessione, notifiche…), se hai i file in locale.
+- 🪟 **Finestre affiancate con tasti stile Hyprland** (facoltativo, spento di default): ogni finestra si apre sul monitor del mouse e lo schermo si divide da solo. Win+Maiusc+frecce scambia le finestre o le passa al monitor in quella direzione. Una finestra spostata col mouse resta libera dove la lasci; doppio clic sulla barra del titolo e torna nella griglia.
+- 🌍 **5 lingue**: italiano, inglese, spagnolo, francese e tedesco, scelte in base alla lingua di Windows.
+
+### Logo del pulsante start
+Il logo predefinito è quello di **Nyxia con i colori XP**. Il logo di Windows XP è un marchio Microsoft e **non è incluso**: se lo vuoi, scegli nel pannello un tuo file SVG, PNG o JPG e Nyxia XP lo adatta sul tuo PC.
+
+### Tornare a Windows 11
+Pannello → **Ripristina Windows 11**, oppure **Ctrl+Alt+Maiusc+R**, oppure `NyxiaXP.exe /restore`.
+Ogni impostazione toccata viene salvata prima della modifica e rimessa esattamente com'era.
+
+### Compilare dai sorgenti
+1. Requisiti: Visual Studio Build Tools (C++), Python 3 con Pillow e numpy.
+2. `Sorgenti\scarica_componenti.ps1` scarica RetroBar e il runtime .NET dalle fonti ufficiali e ne verifica le impronte.
+3. `Sorgenti\prepara_dati.ps1` prepara in locale le immagini dai **tuoi** file (foto Bliss, nuvole Resource Boy, pacchetto icone XP, suoni XP facoltativi). Il repository non contiene risorse di terzi.
+4. `Sorgenti\build.bat` crea `NyxiaXP\NyxiaXP.exe`.
+
+### Stile finestre XP completo (facoltativo, solo fino a Windows 11 23H2)
+Cornici, pulsanti (X rossa) e menu in stile XP richiedono uno sblocco dei temi (**Windhawk** con il mod **UXTheme hook**) e il tema **Luna10**. **Su Windows 11 24H2 e successivi (build 26100+) l'opzione è bloccata**: con un tema di terze parti caricato così DWM si arresta e lo schermo resta nero all'accesso. Nyxia XP non la applica e, se trova quel tema attivo, rimette lo stile di Windows. Dettagli in [SECURITY.md](SECURITY.md).
+
+### Sicurezza e privacy
+Nessuna connessione di rete, nessun servizio, nessun file di sistema modificato nella modalità predefinita. Eseguibile con CFG, CET, ASLR e DEP; DLL caricate solo da System32. Vedi [SECURITY.md](SECURITY.md).
+
+---
+
 <a id="espanol"></a>
 ## 🇪🇸 Español
 
@@ -112,7 +112,7 @@ Nyxia XP es un programa nativo en C++, sin runtime que instalar, que aplica y re
 - 🌄 **Fondo Bliss**, clásico o **animado**: las nubes pasan despacio detrás de la colina, en todos los monitores. Se detiene solo cuando la pantalla está tapada.
 - 🟩 **Barra de tareas XP en cada monitor**, cada una con su botón Inicio. El **menú Inicio XP**, escrito desde cero, se abre en la pantalla donde haces clic: Todos los programas, Documentos recientes, Cerrar sesión y Apagar equipo al estilo XP.
 - 🔍 **Búsqueda dentro del menú Inicio**: escribe y los resultados (programas y archivos) aparecen en la columna izquierda. También con Win+S y Win+F.
-- 📁 **Explorador XP**: las carpetas se abren en una ventana XP con menús, barra de herramientas, panel de tareas azul o árbol "Carpetas". Copiar, cortar, pegar y arrastrar funcionan como siempre. Las carpetas siguen siendo las carpetas amarillas de XP, mientras que fotos y vídeos muestran su vista previa.
+- 📁 **Explorador XP**: las carpetas se abren en una ventana XP con menús, barra de herramientas, panel de tareas azul o árbol "Carpetas". Copiar, cortar, pegar y arrastrar funcionan como siempre. Como en XP, las carpetas mantienen siempre su icono amarillo de XP, aunque contengan fotos: en las ventanas XP, fotos, vídeos y documentos muestran su vista previa, y en el escritorio solo se ven iconos, como en XP.
 - 📋 **Ventana de copia XP** con la carpeta animada, la barra verde y los detalles. Cuando Windows necesita preguntarte algo (por ejemplo, un archivo que ya existe) aparece su propia ventana.
 - 🎨 **Barras de título azules Luna**, colores del sistema XP, **iconos XP** (Mi PC, carpetas, unidades, archivos zip…) y **punteros del ratón XP** dibujados en código.
 - 📶 **Icono de red inalámbrica XP** junto al reloj, con la ventana "Elegir una red inalámbrica".
@@ -152,7 +152,7 @@ Nyxia XP est un programme natif en C++, sans runtime à installer, qui applique 
 - 🌄 **Fond d'écran Bliss**, classique ou **animé** : les nuages passent lentement derrière la colline, sur tous les écrans. Il se met en pause tout seul quand l'écran est couvert.
 - 🟩 **Barre des tâches XP sur chaque écran**, chacune avec son bouton Démarrer. Le **menu Démarrer XP**, écrit de zéro, s'ouvre sur l'écran où vous cliquez : Tous les programmes, Mes documents récents, Fermer la session et Arrêter l'ordinateur à la manière de XP.
 - 🔍 **Recherche dans le menu Démarrer** : tapez et les résultats (programmes et fichiers) apparaissent dans la colonne de gauche. Win+S et Win+F fonctionnent aussi.
-- 📁 **Explorateur XP** : les dossiers s'ouvrent dans une fenêtre XP avec menus, barre d'outils, volet des tâches bleu ou arborescence « Dossiers ». Copier, couper, coller et glisser-déposer fonctionnent comme d'habitude. Les dossiers restent les dossiers jaunes de XP, tandis que photos et vidéos affichent leur aperçu.
+- 📁 **Explorateur XP** : les dossiers s'ouvrent dans une fenêtre XP avec menus, barre d'outils, volet des tâches bleu ou arborescence « Dossiers ». Copier, couper, coller et glisser-déposer fonctionnent comme d'habitude. Comme dans XP, les dossiers gardent toujours leur icône jaune de XP, même quand ils contiennent des photos : dans les fenêtres XP, photos, vidéos et documents affichent leur aperçu, et le bureau n'affiche que des icônes, comme dans XP.
 - 📋 **Fenêtre de copie XP** avec le dossier animé, la barre verte et les détails. Quand Windows doit vous poser une question (un fichier qui existe déjà, par exemple), sa propre fenêtre apparaît.
 - 🎨 **Barres de titre bleues Luna**, couleurs système XP, **icônes XP** (Poste de travail, dossiers, lecteurs, archives zip…) et **pointeurs de souris XP** dessinés en code.
 - 📶 **Icône réseau sans fil XP** près de l'horloge, avec la fenêtre « Choisir un réseau sans fil ».
@@ -192,7 +192,7 @@ Nyxia XP ist ein natives C++-Programm ohne zu installierende Laufzeitumgebung, d
 - 🌄 **Bliss-Hintergrund**, klassisch oder **animiert**: Wolken ziehen langsam hinter dem Hügel vorbei, auf allen Bildschirmen. Er pausiert von selbst, wenn der Bildschirm verdeckt ist.
 - 🟩 **XP-Taskleiste auf jedem Bildschirm**, jede mit eigener Start-Schaltfläche. Das von Grund auf neu geschriebene **XP-Startmenü** öffnet sich auf dem Bildschirm, auf dem Sie klicken: Alle Programme, Zuletzt verwendete Dokumente, Abmelden und Ausschalten im XP-Stil.
 - 🔍 **Suche im Startmenü**: Tippen Sie los, und die Ergebnisse (Programme und Dateien) erscheinen in der linken Spalte. Auch mit Win+S und Win+F.
-- 📁 **XP-Explorer**: Ordner öffnen sich in einem XP-Fenster mit Menüs, Symbolleiste, blauem Aufgabenbereich oder „Ordner“-Baum. Kopieren, Ausschneiden, Einfügen und Ziehen funktionieren wie gewohnt. Ordner bleiben die gelben XP-Ordner, Fotos und Videos zeigen ihre Vorschau.
+- 📁 **XP-Explorer**: Ordner öffnen sich in einem XP-Fenster mit Menüs, Symbolleiste, blauem Aufgabenbereich oder „Ordner“-Baum. Kopieren, Ausschneiden, Einfügen und Ziehen funktionieren wie gewohnt. Wie in XP behalten Ordner immer ihr gelbes XP-Symbol, auch wenn sie Fotos enthalten: In XP-Fenstern zeigen Fotos, Videos und Dokumente ihre Vorschau, auf dem Desktop erscheinen wie in XP nur Symbole.
 - 📋 **XP-Kopierdialog** mit animiertem Ordner, grünem Fortschrittsbalken und Details. Wenn Windows etwas fragen muss (zum Beispiel bei einer bereits vorhandenen Datei), erscheint sein eigenes Fenster.
 - 🎨 **Blaue Luna-Titelleisten**, XP-Systemfarben, **XP-Symbole** (Arbeitsplatz, Ordner, Laufwerke, ZIP-Archive…) und **XP-Mauszeiger**, im Code gezeichnet.
 - 📶 **XP-Symbol für Drahtlosnetzwerke** neben der Uhr, mit dem Fenster „Drahtlosnetzwerk auswählen“.
