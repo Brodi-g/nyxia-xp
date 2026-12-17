@@ -6,6 +6,13 @@ da Nyxia.** Tutto ciò che appartiene a terzi viene scaricato dalle fonti uffici
 (`Sorgenti/scarica_componenti.ps1`, con verifica dell'impronta) oppure ricavato in locale dai file
 dell'utente (`Sorgenti/prepara_dati.ps1`).
 
+> **Scope of the license (English).** The MIT license in `LICENSE` covers the Nyxia XP source code,
+> build scripts and the assets created by Nyxia (mouse pointers drawn in code, Nyxia logo and
+> advertising graphics). Third-party components and assets keep their own licenses, listed below.
+> "Windows", "Windows XP", the Windows logo, the Bliss photograph and the Windows XP sounds are
+> trademarks / copyrighted works of Microsoft Corporation and are not included; this project is not
+> affiliated with or endorsed by Microsoft.
+
 | Componente / risorsa | Autore / fonte | Licenza | Nel repository | Note |
 |---|---|---|---|---|
 | **RetroBar** 1.22.122 (barra XP) | Sam Johnson (dremin) e contributori, https://github.com/dremin/RetroBar | Apache License 2.0 | No (scaricato) | SHA-256 zip `6AB0D097…A128`. Il tema "Nyxia XP" deriva dal tema "Windows XP Blue" di RetroBar (Apache 2.0). Modifiche: grafica ad alta risoluzione, icone grandi, immagini caricate in memoria. RetroBar include gong-wpf-dragdrop (BSD 3-Clause). |
