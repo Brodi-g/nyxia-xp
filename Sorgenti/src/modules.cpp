@@ -104,14 +104,19 @@ bool InstallFiles(Progress& p, std::wstring& err) {
 
 // ======================================================================== agente
 static HWND AgentWnd() { return FindWindowW(NYX_AGENT_CLASS, nullptr); }
+static bool RunLogonTaskNow();
 void StartAgent() {
     if (AgentWnd()) { PostMessageW(AgentWnd(), WM_NYX_RELOAD, 0, 0); return; }
+    // dall'attivita' pianificata: il guardiano e' l'attivita' stessa, e i suoi controlli periodici restano silenziosi
+    if (RunLogonTaskNow()) for (int i = 0; i < 100 && !AgentWnd(); i++) Sleep(100);
+    if (AgentWnd()) return;
     HANDLE h = RunAsync(Paths::InstallExe(), L"/agent", false, nullptr, Paths::Install.c_str());
     if (h) CloseHandle(h);
-    for (int i = 0; i < 50 && !AgentWnd(); i++) Sleep(100);
+    for (int i = 0; i < 100 && !AgentWnd(); i++) Sleep(100);
 }
 bool StopAgent(DWORD waitMs) {
     bool graceful = true;
+    SignalAgentStop();                       // chiusura voluta: il guardiano non fa ripartire l'agente
     HWND w = AgentWnd();
     if (w) {
         DWORD pid = 0; GetWindowThreadProcessId(w, &pid);
@@ -122,9 +127,23 @@ bool StopAgent(DWORD waitMs) {
             CloseHandle(h);
         }
     }
-    // eventuali altre istanze dell'agente (solo l'agente: le finestre delle cartelle aperte restano aperte)
-    for (DWORD pid : FindProcesses(L"NyxiaXP.exe", Paths::Install))
-        if (pid != GetCurrentProcessId() && Lower(ProcessCmdLine(pid)).find(L"/agent") != std::wstring::npos) { KillProcess(pid); graceful = false; }
+    // guardiano ed eventuali altre istanze dell'agente (solo loro: le finestre delle cartelle aperte restano aperte).
+    // Il guardiano si chiude da solo appena l'agente non c'e' piu': gli si lascia qualche secondo.
+    ULONGLONG until = GetTickCount64() + 4000;
+    for (DWORD pid : FindProcesses(L"NyxiaXP.exe", Paths::Install)) {
+        if (pid == GetCurrentProcessId()) continue;
+        std::wstring cl = Lower(ProcessCmdLine(pid));
+        if (cl.find(L"/agent") == std::wstring::npos) continue;
+        bool guardian = cl.find(L"/agent-run") == std::wstring::npos;
+        if (guardian) {
+            HANDLE g = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE, FALSE, pid);
+            if (g) {
+                ULONGLONG now = GetTickCount64();
+                if (WaitForSingleObject(g, now < until ? (DWORD)(until - now) : 0) != WAIT_OBJECT_0) { TerminateProcess(g, 1); WaitForSingleObject(g, 2000); }
+                CloseHandle(g);
+            }
+        } else { KillProcess(pid); graceful = false; }
+    }
     return graceful;
 }
 // copie del programma messe da parte mentre erano in uso (finestre delle cartelle aperte): si tolgono appena libere
@@ -205,15 +224,20 @@ static bool WithTaskRoot(const std::function<bool(ITaskFolder*)>& f) {
     if (SUCCEEDED(ci)) CoUninitialize();
     return ok;
 }
-bool InstallLogonTask() {
-    std::wstring sid = UserSid();
-    if (sid.empty()) { Log(L"avvio all'accesso: utente non identificato, resta solo la chiave Run"); return false; }
-    std::wstring xml =
+// Attivita': all'accesso, a ogni sblocco del PC e ogni 5 minuti. Finche' il guardiano (l'attivita' stessa) e' in
+// esecuzione, gli avvii successivi vengono ignorati (IgnoreNew): servono solo se il guardiano non c'e' piu'.
+static std::wstring LogonTaskXml(const std::wstring& sid, bool full) {
+    std::wstring u = XmlEsc(sid);
+    std::wstring trig = full
+        ? L"<LogonTrigger><Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition><Enabled>true</Enabled><UserId>" + u + L"</UserId></LogonTrigger>"
+          L"<SessionStateChangeTrigger><Enabled>true</Enabled><StateChange>SessionUnlock</StateChange><UserId>" + u + L"</UserId></SessionStateChangeTrigger>"
+        : L"<LogonTrigger><Enabled>true</Enabled><UserId>" + u + L"</UserId></LogonTrigger>";
+    return
         L"<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
         L"<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"
-        L"<RegistrationInfo><Author>Nyxia XP</Author><Description>Nyxia XP: barra e menu Start XP subito all'accesso / XP taskbar and Start menu right at sign-in</Description></RegistrationInfo>"
-        L"<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + XmlEsc(sid) + L"</UserId></LogonTrigger></Triggers>"
-        L"<Principals><Principal id=\"Author\"><UserId>" + XmlEsc(sid) + L"</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>"
+        L"<RegistrationInfo><Author>Nyxia XP</Author><Description>Nyxia XP: barra e menu Start XP subito all'accesso e sempre attivi / XP taskbar and Start menu right at sign-in, always running</Description></RegistrationInfo>"
+        L"<Triggers>" + trig + L"</Triggers>"
+        L"<Principals><Principal id=\"Author\"><UserId>" + u + L"</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>"
         L"<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"
         L"<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>false</StartWhenAvailable>"
         L"<RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>"
@@ -221,18 +245,42 @@ bool InstallLogonTask() {
         L"<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>4</Priority></Settings>"
         L"<Actions Context=\"Author\"><Exec><Command>\"" + XmlEsc(Paths::InstallExe()) + L"\"</Command><Arguments>/agent</Arguments>"
         L"<WorkingDirectory>" + XmlEsc(Paths::Install) + L"</WorkingDirectory></Exec></Actions></Task>";
-    HRESULT hr = E_FAIL;
-    WithTaskRoot([&](ITaskFolder* root) {
-        BSTR name = SysAllocString(LogonTaskName(sid).c_str()), x = SysAllocString(xml.c_str());
-        VARIANT e; VariantInit(&e);
-        IRegisteredTask* t = nullptr;
-        hr = root->RegisterTask(name, x, TASK_CREATE_OR_UPDATE, e, e, TASK_LOGON_INTERACTIVE_TOKEN, e, &t);
-        if (t) t->Release();
-        SysFreeString(name); SysFreeString(x);
-        return SUCCEEDED(hr);
-    });
-    Log(L"avvio all'accesso: attivita' pianificata %s (0x%08X)", SUCCEEDED(hr) ? L"pronta" : L"non creata, resta la chiave Run", (unsigned)hr);
+}
+bool InstallLogonTask() {
+    std::wstring sid = UserSid();
+    if (sid.empty()) { Log(L"avvio all'accesso: utente non identificato, resta solo la chiave Run"); return false; }
+    HRESULT hr = E_FAIL; bool full = true;
+    for (int pass = 0; pass < 2 && FAILED(hr); pass++) {
+        full = pass == 0;                    // riserva: solo "all'accesso", se questa versione di Windows rifiuta il resto
+        std::wstring xml = LogonTaskXml(sid, full);
+        WithTaskRoot([&](ITaskFolder* root) {
+            BSTR name = SysAllocString(LogonTaskName(sid).c_str()), x = SysAllocString(xml.c_str());
+            VARIANT e; VariantInit(&e);
+            IRegisteredTask* t = nullptr;
+            hr = root->RegisterTask(name, x, TASK_CREATE_OR_UPDATE, e, e, TASK_LOGON_INTERACTIVE_TOKEN, e, &t);
+            if (t) t->Release();
+            SysFreeString(name); SysFreeString(x);
+            return SUCCEEDED(hr);
+        });
+    }
+    Log(L"avvio all'accesso: attivita' pianificata %s (0x%08X)", SUCCEEDED(hr) ? (full ? L"pronta (accesso, sblocco, controllo ogni 5 minuti)" : L"pronta (solo all'accesso)") : L"non creata, resta la chiave Run", (unsigned)hr);
     return SUCCEEDED(hr);
+}
+// avvia subito l'attivita' (come all'accesso): il guardiano diventa l'attivita' in esecuzione
+static bool RunLogonTaskNow() {
+    std::wstring sid = UserSid(); if (sid.empty()) return false;
+    return WithTaskRoot([&](ITaskFolder* root) {
+        BSTR name = SysAllocString(LogonTaskName(sid).c_str());
+        IRegisteredTask* t = nullptr; bool ok = false;
+        if (SUCCEEDED(root->GetTask(name, &t)) && t) {
+            VARIANT e; VariantInit(&e); IRunningTask* rt = nullptr;
+            ok = SUCCEEDED(t->Run(e, &rt));
+            if (rt) rt->Release();
+            t->Release();
+        }
+        SysFreeString(name);
+        return ok;
+    });
 }
 void RemoveLogonTask() {
     std::wstring sid = UserSid(); if (sid.empty()) return;
@@ -1197,6 +1245,7 @@ bool Restore(Progress& p, std::wstring& err) {
     Backup::Load();
     Log(L"=== RIPRISTINA");
     p.status(T(S_ST_STOPPING));
+    RemoveLogonTask();                       // prima di fermare l'agente: i controlli periodici non devono farlo ripartire
     bool graceful = StopAgent(12000);
     // si torna a Windows 11: anche le finestre di Esplora risorse XP si chiudono (la cartella del programma va rimossa)
     for (DWORD pid : FindProcesses(L"NyxiaXP.exe", Paths::Install)) if (pid != GetCurrentProcessId()) CloseProcessGracefully(pid, 3000);

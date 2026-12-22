@@ -176,6 +176,32 @@ void Log(const wchar_t* fmt, ...) {
     std::string u = ToUtf8(line); DWORD wr; WriteFile(h, u.data(), (DWORD)u.size(), &wr, nullptr); CloseHandle(h);
 }
 
+// errore fatale: una riga nel registro senza allocare memoria e senza il lucchetto di Log (il thread che si e'
+// fermato potrebbe tenerlo, o la memoria del processo potrebbe essere rovinata)
+void LogException(const wchar_t* who, EXCEPTION_POINTERS* ep) {
+    static volatile LONG once = 0;
+    if (InterlockedExchange(&once, 1) || Paths::Install.empty()) return;
+    ULONG_PTR addr = ep && ep->ExceptionRecord ? (ULONG_PTR)ep->ExceptionRecord->ExceptionAddress : 0;
+    DWORD code = ep && ep->ExceptionRecord ? ep->ExceptionRecord->ExceptionCode : 0;
+    HMODULE mod = nullptr; wchar_t modPath[MAX_PATH] = L"?"; const wchar_t* modName = modPath;
+    if (addr && GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)addr, &mod) && mod) {
+        GetModuleFileNameW(mod, modPath, MAX_PATH);
+        const wchar_t* s = wcsrchr(modPath, L'\\'); if (s) modName = s + 1;
+    }
+    SYSTEMTIME st; GetLocalTime(&st);
+    wchar_t line[512];
+    _snwprintf_s(line, _TRUNCATE, L"%04d-%02d-%02d %02d:%02d:%02d.%03d [%u] ERRORE GRAVE %s: codice %08X in %s+%IX (thread %u)\r\n",
+        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, GetCurrentProcessId(), who, code, modName,
+        mod ? addr - (ULONG_PTR)mod : addr, GetCurrentThreadId());
+    wchar_t path[MAX_PATH + 32];
+    if (_snwprintf_s(path, _TRUNCATE, L"%s\\nyxia.log", Paths::Install.c_str()) < 0) return;
+    char u[1600]; int n = WideCharToMultiByte(CP_UTF8, 0, line, -1, u, (int)sizeof u, nullptr, nullptr);
+    if (n <= 1) return;
+    HANDLE h = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return;
+    DWORD wr; WriteFile(h, u, (DWORD)(n - 1), &wr, nullptr); CloseHandle(h);
+}
+
 std::wstring IniGet(const std::wstring& ini, const wchar_t* sec, const wchar_t* key, const wchar_t* def) {
     wchar_t buf[2048]; GetPrivateProfileStringW(sec, key, def, buf, (DWORD)std::size(buf), ini.c_str()); return buf;
 }

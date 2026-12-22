@@ -1,7 +1,8 @@
 // Nyxia XP - punto di ingresso.
 //   NyxiaXP.exe                    pannello
 //   NyxiaXP.exe /restore           ripristina Windows 11 (chiede conferma)
-//   NyxiaXP.exe /agent             agente in background (avviato all'accesso)
+//   NyxiaXP.exe /agent             guardiano dell'agente (avviato all'accesso): avvia /agent-run e lo fa ripartire
+//   NyxiaXP.exe /agent-run         agente in background (barra, menu Start, sfondo animato, finestre affiancate...)
 //   NyxiaXP.exe /admin ...         operazioni che richiedono amministratore (icone di cartelle/unita')
 //   NyxiaXP.exe /wallpaper-test N  prova dello sfondo animato per N secondi
 //   NyxiaXP.exe /selftest          verifica del sistema di backup/ripristino (registro di prova)
@@ -48,9 +49,7 @@ static int SelfTest() {
 }
 
 static LONG WINAPI LogCrash(EXCEPTION_POINTERS* ep) {
-    HMODULE base = GetModuleHandleW(nullptr);
-    ULONG_PTR addr = (ULONG_PTR)ep->ExceptionRecord->ExceptionAddress;
-    Log(L"CRASH codice %08X indirizzo +%IX (rip +%IX)", ep->ExceptionRecord->ExceptionCode, addr - (ULONG_PTR)base, (ULONG_PTR)ep->ContextRecord->Rip - (ULONG_PTR)base);
+    LogException(L"programma", ep);
     CopySkin::EmergencyRestore();
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -97,7 +96,8 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     int argc = 0; LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::wstring a1 = argc > 1 ? Lower(argv[1]) : L"";
     int rc = 0;
-    if (a1 == L"/agent") rc = RunAgent();
+    if (a1 == L"/agent") rc = RunGuardian();          // guardiano: avvia l'agente e lo tiene in vita
+    else if (a1 == L"/agent-run") rc = RunAgent();
     else if (a1 == L"/restore") rc = RunPanel(1);
     else if (a1 == L"/apply") rc = RunPanel(2);
     else if (a1 == L"/restore-now") rc = RunPanel(3);

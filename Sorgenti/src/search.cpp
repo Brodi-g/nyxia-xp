@@ -334,7 +334,9 @@ void Open(const std::wstring& initial) {
         return;
     }
     g_win->hwnd = nullptr;
-    g_win->results.clear(); g_win->sel = -1; g_win->scroll = 0; g_win->searched = false; g_win->busy = false;
+    ++g_win->gen;                                      // una ricerca ancora in corso non aggiunge piu' risultati
+    { std::lock_guard<std::mutex> lk(g_win->mx); g_win->results.clear(); }
+    g_win->sel = -1; g_win->scroll = 0; g_win->searched = false; g_win->busy = false;
     g_win->Build();
     POINT pt; GetCursorPos(&pt);
     if (!g_win->Create(nullptr, CW_USEDEFAULT, CW_USEDEFAULT, MonitorFromPoint(pt, MONITOR_DEFAULTTOPRIMARY))) return;

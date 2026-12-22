@@ -37,7 +37,8 @@ Nyxia XP is a native C++ program, with no runtime to install, that applies and r
 - 🎨 **Blue Luna title bars**, XP system colors, **XP icons** (My Computer, folders, drives, zip archives…) and **XP mouse pointers** drawn in code.
 - 📶 **XP wireless network icon** next to the clock, with the "Choose a wireless network" window.
 - 🔊 **XP sounds** (startup, log off, notifications…), if you have the files locally.
-- 🪟 **Hyprland-style tiling** (optional, off by default): every window opens on the mouse's monitor and the screen splits automatically. Win+Shift+arrows swaps windows or moves them to the monitor in that direction. A window moved with the mouse floats where you drop it; double-click its title bar to put it back in the grid.
+- 🪟 **Hyprland-style tiling** (optional, off by default): every window opens on the mouse's monitor and the screen splits automatically (on an ultrawide monitor a single window takes half the screen). Win+Shift+arrows swaps windows or moves them to the monitor in that direction. A window moved with the mouse floats where you drop it; double-click its title bar to put it back in the grid.
+- 🛡️ **Always on**: a small guardian keeps Nyxia XP running from sign-in onwards. If it ever stops or freezes, it starts again by itself within seconds.
 - 🌍 **5 languages**: Italian, English, Spanish, French and German, picked from the Windows language.
 
 ### Start button logo
@@ -77,7 +78,8 @@ Nyxia XP è un programma nativo in C++, senza runtime da installare, che applica
 - 🎨 **Barre del titolo blu Luna**, colori di sistema XP, **icone XP** (Risorse del computer, cartelle, unità, archivi zip…) e **puntatori del mouse XP** disegnati in codice.
 - 📶 **Icona della rete senza fili XP** vicino all'orologio, con la finestra "Scegliere una rete senza fili".
 - 🔊 **Suoni XP** (avvio, disconnessione, notifiche…), se hai i file in locale.
-- 🪟 **Finestre affiancate con tasti stile Hyprland** (facoltativo, spento di default): ogni finestra si apre sul monitor del mouse e lo schermo si divide da solo. Win+Maiusc+frecce scambia le finestre o le passa al monitor in quella direzione. Una finestra spostata col mouse resta libera dove la lasci; doppio clic sulla barra del titolo e torna nella griglia.
+- 🪟 **Finestre affiancate con tasti stile Hyprland** (facoltativo, spento di default): ogni finestra si apre sul monitor del mouse e lo schermo si divide da solo (su un monitor ultra-largo una finestra da sola ne occupa metà). Win+Maiusc+frecce scambia le finestre o le passa al monitor in quella direzione. Una finestra spostata col mouse resta libera dove la lasci; doppio clic sulla barra del titolo e torna nella griglia.
+- 🛡️ **Sempre attivo**: un piccolo guardiano tiene in vita Nyxia XP dall'accesso in poi. Se si ferma o si blocca, riparte da solo in pochi secondi.
 - 🌍 **5 lingue**: italiano, inglese, spagnolo, francese e tedesco, scelte in base alla lingua di Windows.
 
 ### Logo del pulsante start
@@ -117,7 +119,8 @@ Nyxia XP es un programa nativo en C++, sin runtime que instalar, que aplica y re
 - 🎨 **Barras de título azules Luna**, colores del sistema XP, **iconos XP** (Mi PC, carpetas, unidades, archivos zip…) y **punteros del ratón XP** dibujados en código.
 - 📶 **Icono de red inalámbrica XP** junto al reloj, con la ventana "Elegir una red inalámbrica".
 - 🔊 **Sonidos XP** (inicio, cierre de sesión, notificaciones…), si tienes los archivos en tu equipo.
-- 🪟 **Ventanas en mosaico con teclas al estilo Hyprland** (opcional, desactivado por defecto): cada ventana se abre en el monitor del ratón y la pantalla se divide sola. Win+Mayús+flechas intercambia ventanas o las pasa al monitor en esa dirección. Una ventana movida con el ratón queda libre donde la sueltas; doble clic en su barra de título y vuelve a la cuadrícula.
+- 🪟 **Ventanas en mosaico con teclas al estilo Hyprland** (opcional, desactivado por defecto): cada ventana se abre en el monitor del ratón y la pantalla se divide sola (en un monitor ultrapanorámico, una ventana sola ocupa la mitad). Win+Mayús+flechas intercambia ventanas o las pasa al monitor en esa dirección. Una ventana movida con el ratón queda libre donde la sueltas; doble clic en su barra de título y vuelve a la cuadrícula.
+- 🛡️ **Siempre activo**: un pequeño guardián mantiene Nyxia XP en marcha desde el inicio de sesión. Si se detiene o se bloquea, vuelve a arrancar solo en pocos segundos.
 - 🌍 **5 idiomas**: italiano, inglés, español, francés y alemán, según el idioma de Windows.
 
 ### Logotipo del botón Inicio
@@ -157,7 +160,8 @@ Nyxia XP est un programme natif en C++, sans runtime à installer, qui applique 
 - 🎨 **Barres de titre bleues Luna**, couleurs système XP, **icônes XP** (Poste de travail, dossiers, lecteurs, archives zip…) et **pointeurs de souris XP** dessinés en code.
 - 📶 **Icône réseau sans fil XP** près de l'horloge, avec la fenêtre « Choisir un réseau sans fil ».
 - 🔊 **Sons XP** (démarrage, fermeture de session, notifications…), si vous avez les fichiers sur votre PC.
-- 🪟 **Fenêtres en mosaïque avec raccourcis façon Hyprland** (facultatif, désactivé par défaut) : chaque fenêtre s'ouvre sur l'écran de la souris et l'écran se partage tout seul. Win+Maj+flèches échange les fenêtres ou les envoie vers l'écran dans cette direction. Une fenêtre déplacée à la souris reste libre là où vous la posez ; un double-clic sur sa barre de titre la remet dans la grille.
+- 🪟 **Fenêtres en mosaïque avec raccourcis façon Hyprland** (facultatif, désactivé par défaut) : chaque fenêtre s'ouvre sur l'écran de la souris et l'écran se partage tout seul (sur un écran ultra-large, une fenêtre seule en occupe la moitié). Win+Maj+flèches échange les fenêtres ou les envoie vers l'écran dans cette direction. Une fenêtre déplacée à la souris reste libre là où vous la posez ; un double-clic sur sa barre de titre la remet dans la grille.
+- 🛡️ **Toujours actif** : un petit gardien maintient Nyxia XP en marche dès l'ouverture de session. S'il s'arrête ou se bloque, il redémarre tout seul en quelques secondes.
 - 🌍 **5 langues** : italien, anglais, espagnol, français et allemand, selon la langue de Windows.
 
 ### Logo du bouton Démarrer
@@ -197,7 +201,8 @@ Nyxia XP ist ein natives C++-Programm ohne zu installierende Laufzeitumgebung, d
 - 🎨 **Blaue Luna-Titelleisten**, XP-Systemfarben, **XP-Symbole** (Arbeitsplatz, Ordner, Laufwerke, ZIP-Archive…) und **XP-Mauszeiger**, im Code gezeichnet.
 - 📶 **XP-Symbol für Drahtlosnetzwerke** neben der Uhr, mit dem Fenster „Drahtlosnetzwerk auswählen“.
 - 🔊 **XP-Sounds** (Start, Abmelden, Benachrichtigungen…), wenn die Dateien lokal vorhanden sind.
-- 🪟 **Fenster-Kacheln mit Tasten im Hyprland-Stil** (optional, standardmäßig aus): Jedes Fenster öffnet sich auf dem Bildschirm der Maus, und der Bildschirm wird automatisch aufgeteilt. Win+Umschalt+Pfeiltasten tauscht Fenster oder schiebt sie auf den Bildschirm in dieser Richtung. Ein mit der Maus verschobenes Fenster bleibt frei dort, wo Sie es ablegen; ein Doppelklick auf die Titelleiste setzt es zurück ins Raster.
+- 🪟 **Fenster-Kacheln mit Tasten im Hyprland-Stil** (optional, standardmäßig aus): Jedes Fenster öffnet sich auf dem Bildschirm der Maus, und der Bildschirm wird automatisch aufgeteilt (auf einem Ultrawide-Bildschirm belegt ein einzelnes Fenster die Hälfte). Win+Umschalt+Pfeiltasten tauscht Fenster oder schiebt sie auf den Bildschirm in dieser Richtung. Ein mit der Maus verschobenes Fenster bleibt frei dort, wo Sie es ablegen; ein Doppelklick auf die Titelleiste setzt es zurück ins Raster.
+- 🛡️ **Immer aktiv**: Ein kleiner Wächter hält Nyxia XP ab der Anmeldung am Laufen. Stoppt oder hängt es einmal, startet es in wenigen Sekunden von selbst neu.
 - 🌍 **5 Sprachen**: Italienisch, Englisch, Spanisch, Französisch und Deutsch, passend zur Windows-Sprache.
 
 ### Logo der Start-Schaltfläche

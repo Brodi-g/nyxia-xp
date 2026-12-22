@@ -2,7 +2,8 @@
 // finestre che si aprono con la barra del titolo fuori dallo schermo (monitor posti in alto, monitor piccoli).
 //
 // Affiancamento (facoltativo, spunta nel pannello): ogni finestra nuova si apre sul monitor dove si trova il mouse
-// e occupa tutto lo spazio; la seconda divide lo schermo, la terza divide di nuovo la meta' piu' recente, e cosi' via.
+// e occupa tutto lo spazio (su uno schermo ultra-largo, 21:9 e oltre, meta' schermo); la seconda divide lo schermo,
+// la terza divide di nuovo la meta' piu' recente, e cosi' via.
 // Spostamento:
 //  - col mouse: la finestra spostata o ristretta diventa "libera": resta esattamente dove la lasci (anche sopra
 //    le altre) e il suo posto nella griglia resta vuoto, cosi' le altre non si muovono e si vede il desktop.
@@ -184,14 +185,19 @@ static std::vector<std::pair<HWND, RECT>> Slots(HMONITOR mon, std::vector<Split>
     MONITORINFO mi{ sizeof mi }; if (!GetMonitorInfoW(mon, &mi)) return out;
     int dpi = Dpi(mon), gap = MulDiv(6, dpi, 96);
     RECT r = mi.rcWork; InflateRect(&r, -gap, -gap);
+    // schermo ultra-largo (21:9 e oltre): una finestra da sola occupa meta' schermo (a sinistra) e l'altra meta' resta
+    // libera per la prossima, che la occupa; dalla seconda finestra in poi la divisione e' quella normale. Il bordo
+    // destro della finestra da sola si puo' trascinare (la proporzione resta, anche quando arriva la seconda).
+    bool wide = (long long)(mi.rcWork.right - mi.rcWork.left) * 10 >= (long long)(mi.rcWork.bottom - mi.rcWork.top) * 20;
     for (size_t i = 0; i < ws.size(); i++) {
         r = AroundPinned(ws[i], r, gap, dpi, true);            // zona ereditata da una finestra libera: solo lo spazio libero
         RECT t = r;
-        if (i + 1 < ws.size()) {                                 // dwindle: si divide il lato piu' lungo
+        bool half = wide && ws.size() == 1;
+        if (i + 1 < ws.size() || half) {                         // dwindle: si divide il lato piu' lungo
             auto ra = g_ratio.find(ws[i]);
             double k = ra != g_ratio.end() ? ra->second : 0.5;
             RECT before = r;
-            bool vert = r.right - r.left >= r.bottom - r.top;
+            bool vert = half || r.right - r.left >= r.bottom - r.top;
             int m;
             if (vert) { m = r.left + (int)std::lround((r.right - r.left) * k); t.right = m - gap / 2; r.left = m + gap / 2; }
             else { m = r.top + (int)std::lround((r.bottom - r.top) * k); t.bottom = m - gap / 2; r.top = m + gap / 2; }

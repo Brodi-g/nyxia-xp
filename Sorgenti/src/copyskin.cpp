@@ -161,6 +161,7 @@ static void ReadWindow(HWND h, WinSnap& ws, std::set<HWND>& expanded) {
             else if (aid == L"eltPauseButton") {
                 cur->hasPause = true;
                 static std::map<std::wstring, std::wstring> first;            // nome iniziale (operazione attiva) per finestra+riquadro
+                if (first.size() > 256) first.clear();                        // finestre chiuse da tempo: non crescere all'infinito
                 std::wstring key = std::to_wstring((ULONG_PTR)h) + L"|" + cur->tile;
                 if (!first.count(key)) first[key] = name;
                 cur->paused = name != first[key];
@@ -225,8 +226,11 @@ static void WorkerMain() {
             snap->wins.push_back(std::move(ws));
         }
         for (auto it = expanded.begin(); it != expanded.end();) it = IsWindow(*it) ? std::next(it) : expanded.erase(it);
-        if (!PostMessageW(g_msgWnd, WM_COPY_SNAPSHOT, 0, (LPARAM)snap)) delete snap;
+        // tutto cio' che serve dall'istantanea va letto PRIMA di consegnarla: appena inviata, la finestra la usa e
+        // la cancella (leggerla dopo faceva arrestare l'agente: 15/12 e 17/12, lettura di memoria gia' liberata)
         bool busy = false; for (auto& w : snap->wins) if (w.visible) busy = true;
+        if (!PostMessageW(g_msgWnd, WM_COPY_SNAPSHOT, 0, (LPARAM)snap)) delete snap;
+        snap = nullptr;
         for (int i = 0; i < (busy ? 5 : 12) && g_run; i++) Sleep(25);     // 5 Hz durante una copia, ~3 Hz a riposo
     }
     if (g_cache) { g_cache->Release(); g_cache = nullptr; }

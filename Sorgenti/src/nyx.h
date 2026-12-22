@@ -38,6 +38,8 @@ namespace Gdiplus { class Graphics; class Bitmap; }
 #define WM_NYX_ANIMPAUSE (WM_APP + 103)   // wParam: 1 pausa, 0 riprendi, 2 alterna
 #define WM_NYX_SHOWPANEL (WM_APP + 104)
 #define WM_NYX_LOGO      (WM_APP + 105)   // logo del pulsante start cambiato: wParam 1 = Windows XP, 0 = Nyxia
+#define NYX_GUARD_MUTEX  L"NyxiaXP.Guardian"    // un solo guardiano per sessione
+#define NYX_STOP_EVENT   L"NyxiaXP.AgentStop"   // chiusura voluta dell'agente: il guardiano non lo fa ripartire
 
 // ------------------------------------------------------------------ configurazione scelta dall'utente
 struct Config {
@@ -112,6 +114,7 @@ std::wstring PathJoin(const std::wstring& a, const std::wstring& b);
 std::wstring DirName(const std::wstring& p);
 std::wstring FileName(const std::wstring& p);
 void Log(const wchar_t* fmt, ...);
+void LogException(const wchar_t* who, EXCEPTION_POINTERS* ep);   // errore fatale: riga nel registro senza memoria nuova ne' lucchetti
 std::wstring IniGet(const std::wstring& ini, const wchar_t* sec, const wchar_t* key, const wchar_t* def = L"");
 void IniSet(const std::wstring& ini, const wchar_t* sec, const wchar_t* key, const std::wstring& v);
 bool IsElevated();
@@ -230,7 +233,9 @@ namespace Welcome {
 int RunPanel(int mode);          // 0 pannello, 1 ripristino con conferma, 2 applica silenzioso, 3 ripristino silenzioso
 
 // ------------------------------------------------------------------ agente (agent.cpp)
-int RunAgent();
+int RunAgent();                  // agente vero ("/agent-run")
+int RunGuardian();               // "/agent": avvia l'agente e lo fa ripartire se si chiude per un errore o si blocca
+void SignalAgentStop();          // l'agente si sta chiudendo apposta (ripristino, aggiornamento, fine sessione)
 
 // ------------------------------------------------------------------ sfondo animato (wallpaper.cpp)
 namespace LiveWallpaper {

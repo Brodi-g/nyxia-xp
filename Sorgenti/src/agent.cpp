@@ -193,12 +193,12 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (g_cfg.taskbar) { StopChild(g_bar, false); g_bar.restarts.clear(); Supervise(); }
         return 0;
     case WM_NYX_ANIMPAUSE: LiveWallpaper::SetPaused(w == 2 ? !LiveWallpaper::Paused() : w == 1); return 0;
-    case WM_NYX_QUIT: Shutdown(); DestroyWindow(h); return 0;
+    case WM_NYX_QUIT: SignalAgentStop(); Shutdown(); DestroyWindow(h); return 0;
     case WM_QUERYENDSESSION: return TRUE;
     case WM_ENDSESSION:
         // disconnessione/spegnimento: il tema resta, i processi si chiudono. La barra di Windows torna com'era, cosi'
         // al prossimo accesso c'e' sempre una barra anche nei secondi prima che riparta quella XP.
-        if (w) { CopySkin::EmergencyRestore(); LiveWallpaper::Stop(); if (g_cfg.taskbar) Theme::NativeTaskbarForNextLogon(); }
+        if (w) { SignalAgentStop(); CopySkin::EmergencyRestore(); LiveWallpaper::Stop(); if (g_cfg.taskbar) Theme::NativeTaskbarForNextLogon(); }
         return 0;
     case WM_DISPLAYCHANGE: LiveWallpaper::OnDisplayChange(); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
@@ -217,11 +217,81 @@ static bool JustLoggedOn() {
     }
     return r;
 }
-static LONG WINAPI Crash(EXCEPTION_POINTERS*) {
-    // in caso di errore imprevisto non lasciare nulla di "nascosto"
+static LONG WINAPI Crash(EXCEPTION_POINTERS* ep) {
+    // in caso di errore imprevisto: una riga nel registro (dove e' successo), niente lasciato "nascosto";
+    // poi il guardiano fa ripartire l'agente
+    LogException(L"agente", ep);
     CopySkin::EmergencyRestore();
     Frames::ResetAll();
     return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// ======================================================================== guardiano
+// "/agent" (attivita' pianificata all'accesso, chiave Run, pannello) avvia questo processo minimo, che avvia l'agente
+// vero ("/agent-run") e lo tiene in vita. Prima, se l'agente si arrestava per un errore, sfondo animato, finestre
+// affiancate, menu Start XP e finestra di copia sparivano fino al riavvio successivo (visto: 5 giorni).
+//  - l'agente si chiude per un errore -> riparte subito (con pause crescenti se continua a chiudersi);
+//  - l'agente non risponde da 2 minuti -> si chiude e riparte;
+//  - l'agente si chiude apposta (codice 0, oppure NYX_STOP_EVENT: ripristino, aggiornamento, fine sessione) -> il
+//    guardiano si chiude con lui.
+void SignalAgentStop() {
+    HANDLE e = OpenEventW(EVENT_MODIFY_STATE, FALSE, NYX_STOP_EVENT);
+    if (e) { SetEvent(e); CloseHandle(e); }
+}
+static bool SessionEnding() { return GetSystemMetrics(SM_SHUTTINGDOWN) != 0; }
+static HWND AgentWindowOf(DWORD pid) {
+    for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, NYX_AGENT_CLASS, nullptr));) {
+        DWORD p = 0; GetWindowThreadProcessId(w, &p);
+        if (p == pid) return w;
+    }
+    return nullptr;
+}
+int RunGuardian() {
+    HANDLE mx = CreateMutexW(nullptr, TRUE, NYX_GUARD_MUTEX);
+    if (!mx || GetLastError() == ERROR_ALREADY_EXISTS) { if (mx) CloseHandle(mx); return 0; }   // c'e' gia' un guardiano
+    HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, NYX_STOP_EVENT);
+    if (stop) ResetEvent(stop);
+    auto stopped = [&](DWORD ms) { return (stop && WaitForSingleObject(stop, ms) == WAIT_OBJECT_0) || SessionEnding(); };
+    std::vector<ULONGLONG> fails;
+    int rc = 0;
+    for (;;) {
+        // sempre il programma installato: dopo un aggiornamento riparte la versione nuova
+        std::wstring exe = Paths::InstallExe();
+        if (!FileExists(exe)) { wchar_t me[MAX_PATH]; GetModuleFileNameW(nullptr, me, MAX_PATH); exe = me; }
+        DWORD pid = 0;
+        HANDLE h = RunAsync(exe, L"/agent-run", false, nullptr, Paths::Install.c_str(), &pid);
+        if (!h) { Log(L"guardiano: l'agente non parte"); rc = 1; break; }
+        bool quit = false; int hung = 0; ULONGLONG hungSince = 0;
+        for (;;) {
+            HANDLE w[2] = { h, stop };
+            DWORD r = WaitForMultipleObjects(stop ? 2 : 1, w, FALSE, 10000);
+            if (r == WAIT_OBJECT_0) break;                                     // agente chiuso
+            if (r == WAIT_OBJECT_0 + 1) { WaitForSingleObject(h, 20000); quit = true; break; }   // chiusura voluta
+            // controllo di vita: la finestra dell'agente risponde? (manca durante l'avvio, che aspetta la barra di Windows)
+            HWND aw = AgentWindowOf(pid);
+            DWORD_PTR res = 0;
+            if (!aw || SendMessageTimeoutW(aw, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 5000, &res)) { hung = 0; continue; }
+            if (!hung++) hungSince = GetTickCount64();
+            // bloccato da 2 minuti di fila (almeno 6 controlli falliti: un risveglio dalla sospensione non basta)
+            if (hung >= 6 && GetTickCount64() - hungSince >= 110000 && !SessionEnding()) {
+                Log(L"guardiano: l'agente non risponde da 2 minuti, lo riavvio");
+                TerminateProcess(h, 0xDEAD0001); WaitForSingleObject(h, 5000);
+                break;
+            }
+        }
+        DWORD code = 0; GetExitCodeProcess(h, &code); CloseHandle(h);
+        if (quit || code == 0 || stopped(1500)) break;                       // chiusura voluta / fine sessione
+        ULONGLONG now = GetTickCount64();
+        fails.erase(std::remove_if(fails.begin(), fails.end(), [&](ULONGLONG t) { return now - t > 10 * 60 * 1000; }), fails.end());
+        fails.push_back(now);
+        static const DWORD pause[] = { 0, 3000, 15000, 60000, 300000 };     // si chiude di continuo: non insistere a raffica
+        DWORD p = pause[std::min<size_t>(fails.size() - 1, std::size(pause) - 1)];
+        Log(L"guardiano: l'agente si e' chiuso per un errore (codice %08X), riparte%s", code, p ? Fmt(L" fra %u secondi", p / 1000).c_str() : L" subito");
+        if (p && stopped(p)) break;
+    }
+    if (stop) CloseHandle(stop);
+    CloseHandle(mx);
+    return rc;
 }
 
 int RunAgent() {
